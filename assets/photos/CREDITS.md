@@ -12,7 +12,6 @@ All photos come from free stock libraries: Unsplash (Unsplash License; Unsplash+
 | learn-court.jpg | images.unsplash.com/photo-1709587825135-80b00570c355 |
 | learn-private.jpg | images.unsplash.com/photo-1715333148717-992ff67ee9f8 |
 | learn-group.jpg | images.unsplash.com/photo-1767128890576-ecc5c643f9c4 |
-| faq-rackets.jpg | Pexels · Zokir · pexels.com/photo/padel-rackets-on-blue-court-with-tennis-ball-37978215 |
 | event-social.jpg | images.unsplash.com/photo-1715333150008-c40987af2f29 |
 | event-beginner.jpg | images.unsplash.com/photo-1770230901556-4e1c0bacfb09 |
 | event-tournament.jpg | images.unsplash.com/photo-1743456110628-6508997cf730 |
