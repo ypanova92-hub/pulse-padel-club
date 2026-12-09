@@ -650,6 +650,26 @@ html{scroll-padding-top:74px}
 #contact .map{margin:0;min-height:0;aspect-ratio:4/3;border:0;background:var(--ink);display:block;overflow:hidden}
 #contact .map img{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:760px){#contact .map{aspect-ratio:1/1}}
+/* Contact: a live dark map (Leaflet + CARTO Dark Matter) fades in over the illustration once it loads. */
+#contact .map{position:relative}
+#contact .live-map{position:absolute;inset:0;opacity:0;transition:opacity .5s ease;background:var(--ink)}
+#contact .map.is-live .live-map{opacity:1}
+#contact .leaflet-container{font-family:var(--font-body);background:var(--ink);outline:0}
+#contact .leaflet-control-attribution{background:#10130fcc;color:#9aa093;font-size:10px;padding:2px 6px}
+#contact .leaflet-control-attribution a{color:#c9d0bf}
+#contact .leaflet-bar{border:1px solid #3c4723;border-radius:0;box-shadow:none}
+#contact .leaflet-bar a{background:var(--ink);color:var(--accent);border-bottom-color:#3c4723;border-radius:0}
+#contact .leaflet-bar a:hover,#contact .leaflet-bar a:focus-visible{background:#1b2016;color:var(--accent)}
+.pulse-pin{position:relative;width:0;height:0}
+.pulse-pin .glow{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#d2ef3033 0,#d2ef3014 45%,transparent 70%);pointer-events:none}
+.pulse-pin .ring{position:absolute;border:1.5px solid #d2ef3099;border-radius:50%}
+.pulse-pin .ring.r1{left:-46px;top:-46px;width:92px;height:92px;border-color:#d2ef3066}
+.pulse-pin .ring.r2{left:-27px;top:-27px;width:54px;height:54px}
+.pulse-pin .dot{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:var(--accent);box-shadow:inset 0 0 0 7px var(--accent),inset 0 0 0 11px var(--ink)}
+.pulse-pin .dot::after{content:"";position:absolute;left:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.pulse-pin .label{position:absolute;left:30px;top:18px;white-space:nowrap;background:var(--ink);color:var(--accent);font:700 12px/1 var(--font-mono);letter-spacing:.11em;padding:10px 14px}
+@media(prefers-reduced-motion:no-preference){.pulse-pin .ring.r1{animation:pulse-ring 2.4s ease-out infinite}}
+@keyframes pulse-ring{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.25);opacity:0}}
 
 /* Talk: the form sits on a darkened court photo, so copy and fields switch to light-on-dark. */
 /* The court photo is attached by JS shortly before the section scrolls into view. */
@@ -999,7 +1019,7 @@ html{scroll-padding-top:74px}
 <div>
 <h2 class="lt"><span class="text-line"><span class="text-line-inner">Find us.</span></span><span class="text-line"><span class="text-line-inner li1">Join us.</span></span></h2>
 <div class="info">
-<div><strong>Address</strong><p>Club street address<br>City · Postcode to be confirmed</p></div>
+<div><strong>Address</strong><p>Battersea, London<br>Concept location · Address to be confirmed</p></div>
 <div><strong>Opening hours</strong><p>Weekday and weekend hours<br>To be confirmed</p></div>
 <div><strong>Parking</strong><p>Free on-site parking for club visitors<br>Access details to be confirmed</p></div>
 <div>
@@ -1017,14 +1037,14 @@ html{scroll-padding-top:74px}
 </div>
 <button class="btn directions-button" type="button" data-demo="Directions will be linked once the club address is confirmed.">Get Directions ↗</button>
 </div>
-<figure class="map"><img src="assets/map-dark.svg" alt="Illustrated map showing PULSE Padel Club near the main avenue and the river" width="800" height="800" loading="lazy" decoding="async"></figure>
+<figure class="map" id="club-map"><img src="assets/map-dark.svg" alt="Illustrated map showing PULSE Padel Club near the main avenue and the river" width="800" height="800" loading="lazy" decoding="async"><div class="live-map" id="live-map" role="region" aria-label="Map of the PULSE Padel Club concept location in Battersea, London"></div></figure>
 </div>
 </div></section>
 <section id="talk" class="talk">
 <div class="wrap">
 <div class="form-grid">
 <div>
-<h2 class="lt"><span class="text-line"><span class="text-line-inner">Let’s talk</span></span><span class="text-line"><span class="text-line-inner li1">padel.</span></span></h2>
+<h2 class="lt"><span class="text-line"><span class="text-line-inner">Let’s talk</span></span><span class="text-line"><span class="text-line-inner li1">about padel.</span></span></h2>
 <p class="muted talk-intro">Ask about classes, your first visit or an upcoming event. Tell us what you have in mind.</p>
 </div>
 <form id="contact-form">
@@ -2009,6 +2029,42 @@ html{scroll-padding-top:74px}
     var typed = $$('#contact-form input, #contact-form textarea').some(function (f) { return f.value; });
     if (!typed) location.reload();
   });
+})();
+
+// ---- Live map: load Leaflet only when Contact is near, keep the illustration if anything fails (e.g. offline).
+(function clubMap() {
+  var box = document.getElementById('club-map'), el = document.getElementById('live-map');
+  if (!box || !el) return;
+  var CENTER = [51.4794, -0.1580]; // Battersea Park area: a concept location, not a real venue.
+  var started = false;
+  function load(src, tag) {
+    return new Promise(function (ok, fail) {
+      var n = document.createElement(tag);
+      if (tag === 'link') { n.rel = 'stylesheet'; n.href = src; } else { n.src = src; n.async = true; }
+      n.onload = ok; n.onerror = fail; document.head.appendChild(n);
+    });
+  }
+  function start() {
+    if (started) return; started = true;
+    var base = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
+    Promise.all([load(base + 'leaflet.css', 'link'), load(base + 'leaflet.js', 'script')]).then(function () {
+      var touch = window.matchMedia('(pointer: coarse)').matches;
+      var map = L.map(el, { center: CENTER, zoom: 15, minZoom: 11, maxZoom: 18, scrollWheelZoom: false, dragging: !touch, tap: false, zoomControl: true });
+      var tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd', maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+      }).addTo(map);
+      map.attributionControl.setPrefix(false);
+      var icon = L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="pulse-pin"><span class="glow"></span><span class="ring r1"></span><span class="ring r2"></span><span class="dot"></span><span class="label">PULSE PADEL CLUB</span></div>' });
+      L.marker(CENTER, { icon: icon, keyboard: false, interactive: false }).addTo(map);
+      tiles.once('load', function () { box.classList.add('is-live'); });
+    }).catch(function () { /* keep the illustrated map */ });
+  }
+  if (!('IntersectionObserver' in window)) { window.addEventListener('load', start); return; }
+  var io = new IntersectionObserver(function (entries) {
+    if (entries.some(function (en) { return en.isIntersecting; })) { io.disconnect(); start(); }
+  }, { rootMargin: '800px 0px' });
+  io.observe(box);
 })();
 
 </script>
