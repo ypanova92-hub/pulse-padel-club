@@ -650,16 +650,16 @@ html{scroll-padding-top:74px}
 #contact .map{margin:0;min-height:0;aspect-ratio:4/3;border:0;background:var(--ink);display:block;overflow:hidden}
 #contact .map img{display:block;width:100%;height:100%;object-fit:cover}
 @media(max-width:760px){#contact .map{aspect-ratio:1/1}}
-/* Contact: a live dark map (Leaflet + CARTO Dark Matter) fades in over the illustration once it loads. */
+/* Contact: a live dark map (MapLibre + OpenFreeMap, no API key) fades in over the illustration once it loads. */
 #contact .map{position:relative}
 #contact .live-map{position:absolute;inset:0;opacity:0;transition:opacity .5s ease;background:var(--ink)}
 #contact .map.is-live .live-map{opacity:1}
-#contact .leaflet-container{font-family:var(--font-body);background:var(--ink);outline:0}
-#contact .leaflet-control-attribution{background:#10130fcc;color:#9aa093;font-size:10px;padding:2px 6px}
-#contact .leaflet-control-attribution a{color:#c9d0bf}
-#contact .leaflet-bar{border:1px solid #3c4723;border-radius:0;box-shadow:none}
-#contact .leaflet-bar a{background:var(--ink);color:var(--accent);border-bottom-color:#3c4723;border-radius:0}
-#contact .leaflet-bar a:hover,#contact .leaflet-bar a:focus-visible{background:#1b2016;color:var(--accent)}
+#contact .maplibregl-map{font-family:var(--font-body);background:var(--ink)}
+#contact .maplibregl-ctrl-attrib{background:#10130fcc;color:#9aa093;font-size:10px}
+#contact .maplibregl-ctrl-attrib a{color:#c9d0bf}
+#contact .maplibregl-ctrl-group{border-radius:0;box-shadow:none;background:var(--accent)}
+#contact .maplibregl-ctrl-group button{width:32px;height:32px}#contact .maplibregl-ctrl-group button+button{border-top-color:#10130f33}
+#contact .maplibregl-ctrl-group button:hover{background-color:#e3f76f}
 .pulse-pin{position:relative;width:0;height:0}
 .pulse-pin .glow{position:absolute;left:-90px;top:-90px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#d2ef3033 0,#d2ef3014 45%,transparent 70%);pointer-events:none}
 .pulse-pin .ring{position:absolute;border:1.5px solid #d2ef3099;border-radius:50%}
@@ -2031,7 +2031,7 @@ html{scroll-padding-top:74px}
   });
 })();
 
-// ---- Live map: load Leaflet only when Contact is near, keep the illustration if anything fails (e.g. offline).
+// ---- Live map: load MapLibre only when Contact is near, keep the illustration if anything fails (e.g. offline).
 (function clubMap() {
   var box = document.getElementById('club-map'), el = document.getElementById('live-map');
   if (!box || !el) return;
@@ -2046,18 +2046,20 @@ html{scroll-padding-top:74px}
   }
   function start() {
     if (started) return; started = true;
-    var base = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/';
-    Promise.all([load(base + 'leaflet.css', 'link'), load(base + 'leaflet.js', 'script')]).then(function () {
+    var base = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/';
+    Promise.all([load(base + 'maplibre-gl.css', 'link'), load(base + 'maplibre-gl.js', 'script')]).then(function () {
       var touch = window.matchMedia('(pointer: coarse)').matches;
-      var map = L.map(el, { center: CENTER, zoom: 15, minZoom: 11, maxZoom: 18, scrollWheelZoom: false, dragging: !touch, tap: false, zoomControl: true });
-      var tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd', maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
-      }).addTo(map);
-      map.attributionControl.setPrefix(false);
-      var icon = L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="pulse-pin"><span class="glow"></span><span class="ring r1"></span><span class="ring r2"></span><span class="dot"></span><span class="label">PULSE PADEL CLUB</span></div>' });
-      L.marker(CENTER, { icon: icon, keyboard: false, interactive: false }).addTo(map);
-      tiles.once('load', function () { box.classList.add('is-live'); });
+      var map = new maplibregl.Map({
+        container: el, style: 'https://tiles.openfreemap.org/styles/dark', // free, no API key
+        center: [CENTER[1], CENTER[0]], zoom: 14.6, minZoom: 11, maxZoom: 18,
+        scrollZoom: false, dragPan: !touch, dragRotate: false, pitchWithRotate: false, touchZoomRotate: !touch,
+        attributionControl: { compact: false }
+      });
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left');
+      var pin = document.createElement('div');
+      pin.innerHTML = '<div class="pulse-pin"><span class="glow"></span><span class="ring r1"></span><span class="ring r2"></span><span class="dot"></span><span class="label">PULSE PADEL CLUB</span></div>';
+      new maplibregl.Marker({ element: pin, anchor: 'center' }).setLngLat([CENTER[1], CENTER[0]]).addTo(map);
+      map.once('load', function () { box.classList.add('is-live'); });
     }).catch(function () { /* keep the illustrated map */ });
   }
   if (!('IntersectionObserver' in window)) { window.addEventListener('load', start); return; }
